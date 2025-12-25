@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Gallery with Curved Text & Swipe Zoom</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=WindSong:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+html,body{
+  margin:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:radial-gradient(circle at top,#2b0055,#050010);
+  font-family:Inter,system-ui;
+  touch-action:none;
+  user-select: none;
+}
+
+/* ===== TIÊU ĐỀ ===== */
+.gallery-title{
+  position:absolute;
+  top:14%;
+  left:50%;
+  transform:translateX(-50%);
+  color:#ff7eb9; 
+  font-family:'WindSong', cursive; 
+  font-size:64px; 
+  font-weight:400;
+  text-shadow:0 0 12px rgba(255,126,185,0.6), 0 0 24px rgba(255,126,185,0.4);
+  pointer-events:none;
+  text-align:center;
+  opacity:0;
+  animation:titleIn 1s ease forwards;
+}
+.gallery-subtitle{
+  position:absolute;
+  top:21%; 
+  left:50%;
+  transform:translateX(-50%);
+  color:#ffb3e6;
+  font-family:'Pacifico', cursive;
+  font-size:26px;
+  font-weight:400;
+  text-shadow:0 0 8px rgba(255,179,230,0.5);
+  pointer-events:none;
+  text-align:center;
+  opacity:0;
+  animation:subtitleIn 1s ease forwards;
+  animation-delay:0.5s;
+}
+.gallery-subsubtitle{
+  position:absolute;
+  top:27%; 
+  left:50%;
+  transform:translateX(-50%);
+  color:#ffc0e0;
+  font-family:'Pacifico', cursive;
+  font-size:20px;
+  font-weight:400;
+  text-shadow:0 0 6px rgba(255,192,224,0.5);
+  pointer-events:none;
+  text-align:center;
+  opacity:0;
+  animation:subtitleIn 1s ease forwards;
+  animation-delay:0.8s;
+}
+@keyframes titleIn{
+  0%{opacity:0; transform:translateX(-50%) translateY(-10px) scale(0.95);}
+  100%{opacity:1; transform:translateX(-50%) translateY(0) scale(1);}
+}
+@keyframes subtitleIn{
+  0%{opacity:0; transform:translateX(-50%) translateY(-6px) scale(0.95);}
+  100%{opacity:1; transform:translateX(-50%) translateY(0) scale(1);}
+}
+@media(max-width:768px){
+  .gallery-title{font-size:32px; top:19%;}
+  .gallery-subtitle{font-size:20px; top:26%;}
+  .gallery-subsubtitle{font-size:16px; top:29%;}
+}
+
+/* ===== SCENE ===== */
+.scene{
+  position:absolute;
+  left:50%;
+  top:56%;
+  transform:translate(-50%,-50%);
+  width:360px;
+  height:360px;
+  perspective:1200px;
+}
+@media(max-width:768px){.scene{width:260px;height:260px}}
+.camera,.rotator{
+  width:100%;
+  height:100%;
+  transform-style:preserve-3d;
+}
+
+/* ===== IMAGES ===== */
+.rotator img{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:160px;
+  max-height:260px;
+  object-fit:cover;
+  border-radius:12px;
+  cursor:pointer;
+  box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 20px rgba(255,140,220,.15);
+}
+@media(max-width:768px){.rotator img{width:120px; height:200px; object-fit: cover;}}
+
+/* ===== CURVED TEXT ===== */
+.curved-text{
+  position:absolute;
+  left:50%;
+  top:100%;
+  transform-style:preserve-3d;
+  transform:translateX(-50%);
+  font-family:'Pacifico', cursive;
+  font-size:28px;
+  color:#ff7eb9;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.curved-text span{
+  position:absolute;
+  transform-origin:0 160px;
+}
+
+/* ===== ZOOM ===== */
+.zoom{
+  position:fixed;
+  inset:0;
+  background:rgba(10,0,25,0);
+  backdrop-filter:blur(0px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:1000;
+  pointer-events:none;
+  transition:background .45s ease, backdrop-filter .45s ease;
+}
+.zoom.active{
+  pointer-events:auto;
+  background:rgba(10,0,25,.75);
+  backdrop-filter:blur(14px);
+}
+.zoom-content{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.zoom-frame{
+  position:relative;
+  padding:6px;
+  border-radius:26px;
+  will-change:transform, opacity;
+  transform:scale(0.7);
+  opacity:0;
+  transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .45s ease;
+}
+.zoom.active .zoom-frame{
+  transform:scale(1);
+  opacity:1;
+}
+.zoom-frame::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:linear-gradient(120deg,#ec30fa,#f6ff00);
+  background-size:300% 300%;
+  filter:blur(24px);
+  opacity:.95;
+  animation:borderFlow 3s linear infinite;
+  z-index:-2;
+}
+.zoom-frame::after{
+  content:"";
+  position:absolute;
+  inset:2px;
+  border-radius:inherit;
+  background:rgba(12,0,30,.8);
+  z-index:-1;
+}
+@keyframes borderFlow{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+
+/* ===== IMAGE & CAPTION ===== */
+.zoom img{
+  display:block;
+  max-height:60vh;
+  width:auto;
+  object-fit:contain;
+  border-radius:20px;
+  transition:transform .45s ease, opacity .45s ease;
+}
+.zoom img.fade-in{
+  animation:fadeInScale .35s ease forwards;
+}
+@keyframes fadeInScale{
+  0%{opacity:0; transform:scale(0.85);}
+  100%{opacity:1; transform:scale(1);}
+}
+.caption{
+  margin-top:18px;
+  text-align:center;
+  max-width:85vw;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .45s ease;
+}
+.zoom.active .caption{opacity:1;}
+.zoom.closing .caption{opacity:0;}
+.word span{
+  display:inline-block;
+  opacity:0;
+  transform:translateY(14px);
+  animation:charIn .45s ease forwards;
+}
+@keyframes charIn{to{opacity:1;transform:none}}
+#capTitle{
+  position:relative;
+  font-family:'Pacifico', cursive;
+  font-size:26px;
+  font-weight:400;
+  color:#fff;
+  text-shadow:0 0 20px rgba(255,140,220,.6);
+}
+#capDesc{
+  margin-top:6px;
+  font-size:14px;
+  color:#fff;
+  opacity:.85;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Tiêu đề -->
+<div style="font-size: 46px; width: 100vw;" class="gallery-title">Kiều Trang</div>
+<div class="gallery-subtitle">Nails - Eyelash</div>
+<div class="gallery-subsubtitle">0986 199 487</div>
+
+<!-- 3D Scene -->
+<div class="scene">
+  <div class="camera" id="camera">
+    <div class="rotator">
+      <img src="./images/nails1.jfif" data-title="" data-desc="">
+      <img src="./images/mi1.jfif" data-title="" data-desc="">
+      <img src="./images/nails2.jfif" data-title="" data-desc="">
+      <img src="./images/mi2.jfif" data-title="" data-desc="">
+      <img src="./images/nails3.jfif" data-title="" data-desc="">
+      <img src="./images/mi3.jfif" data-title="" data-desc="">
+      <img src="./images/nail4.jfif" data-title="" data-desc="">
+      <img src="./images/mi4.jfif" data-title="" data-desc="">
+    </div>
+    <!-- Chữ cong -->
+    <div class="curved-text" id="curvedText"></div>
+  </div>
+</div>
+
+<!-- Zoom Overlay -->
+<div class="zoom" id="zoom">
+  <div class="zoom-content">
+    <div class="zoom-frame" id="zoomFrame">
+      <img id="zoomImg">
+    </div>
+    <div class="caption">
+      <div id="capTitle" class="word"></div>
+      <div id="capDesc" class="word"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const imgs=[...document.querySelectorAll(".rotator img")];
+const camera=document.getElementById("camera");
+const zoom=document.getElementById("zoom");
+const zoomImg=document.getElementById("zoomImg");
+const zoomFrame=document.getElementById("zoomFrame");
+const capTitle=document.getElementById("capTitle");
+const capDesc=document.getElementById("capDesc");
+const curvedTextEl = document.getElementById("curvedText");
+
+const isMobile=innerWidth<768;
+const radius=isMobile?190:270;
+
+let rot=0,yaw=0,pitch=0,drag=false,lx=0,ly=0;
+let targetYaw=0,targetPitch=0;
+let zoomIndex = 0;
+let swipeStartX = 0;
+let isSwiping = false;
+
+/* SPLIT TEXT */
+function split(el,text){
+  el.innerHTML="";
+  [...text].forEach((c,i)=>{
+    const s = document.createElement("span");
+    s.textContent = c===" "?"\u00A0":c;
+    s.style.animationDelay=i*30+"ms";
+    el.appendChild(s);
+  });
+}
+
+/* CLICK IMAGE */
+imgs.forEach((img,i)=>{
+  img.onclick=()=>{
+    zoomIndex = i;
+    showZoom(img);
+  };
+});
+
+function showZoom(img){
+  zoomImg.src = img.src;
+  zoomImg.classList.remove("fade-in");
+  void zoomImg.offsetWidth; // reset animation
+  zoomImg.classList.add("fade-in");
+  split(capTitle,img.dataset.title);
+  split(capDesc,img.dataset.desc||"");
+  zoom.classList.remove("closing");
+  zoom.classList.add("active");
+}
+
+/* CLOSE ONLY OUTSIDE IMAGE */
+zoom.onclick=e=>{
+  if(e.target!==zoom) return;
+  zoom.classList.add("closing");
+  setTimeout(()=>{
+    zoom.classList.remove("active","closing");
+  },450);
+};
+
+/* SWIPE TO CHANGE IMAGE */
+zoom.addEventListener("pointerdown", e=>{
+  if(!zoom.classList.contains("active")) return;
+  swipeStartX = e.clientX;
+  isSwiping = true;
+});
+zoom.addEventListener("pointerup", e=>{
+  if(!isSwiping) return;
+  let deltaX = e.clientX - swipeStartX;
+  if(deltaX > 50){ // sang phải
+    zoomIndex = (zoomIndex - 1 + imgs.length) % imgs.length;
+  } else if(deltaX < -50){ // sang trái
+    zoomIndex = (zoomIndex + 1) % imgs.length;
+  } else {
+    isSwiping = false;
+    return;
+  }
+  showZoom(imgs[zoomIndex]);
+  isSwiping = false;
+});
+
+/* CAMERA ROTATE */
+window.onpointerdown=e=>{
+  if(zoom.classList.contains("active")) return;
+  drag=true; lx=e.clientX; ly=e.clientY;
+};
+window.onpointermove=e=>{
+  if(!drag || zoom.classList.contains("active")) return;
+  yaw+=(e.clientX-lx)*0.15;
+  pitch-=(e.clientY-ly)*0.15;
+  pitch=Math.max(-30,Math.min(30,pitch));
+  lx=e.clientX; ly=e.clientY;
+};
+window.onpointerup=()=>{
+  drag=false;
+  targetYaw=0;
+  targetPitch=0;
+};
+
+/* INIT POS */
+imgs.forEach((img,i)=>img.base=360/imgs.length*i);
+
+/* CURVED TEXT */
+const curvedText = "Nails-Eyelash•KiềuTrang";
+curvedTextEl.innerHTML="";
+[...curvedText].forEach(c=>{
+  const s = document.createElement("span");
+  s.textContent=c===" "?"\u00A0":c;
+  curvedTextEl.appendChild(s);
+});
+const radiusText = 140;
+function updateCurvedText(rot){
+  const spans = curvedTextEl.querySelectorAll("span");
+  spans.forEach((s,i)=>{
+    const angle = i*15 + rot;
+    s.style.transform = `rotateY(${angle}deg) translateZ(${radiusText}px)`;
+  });
+}
+
+/* LOOP ANIMATION */
+(function loop(){
+  rot+=0.25;
+
+  if(!drag){
+    yaw += (targetYaw - yaw) * 0.05;
+    pitch += (targetPitch - pitch) * 0.05;
+  }
+
+  camera.style.transform=`translateZ(${isMobile?-360:-440}px) rotateX(${pitch}deg) rotateY(${yaw}deg)`;
+
+  imgs.forEach(img=>{
+    const a=img.base+rot;
+    const z=Math.cos(a*Math.PI/180);
+    const scale = 0.95 + 0.05*(z+1); 
+    const brightness = 0.6 + 0.25*(z+1); 
+    const shadow = (z+1)*10; 
+    img.style.transform=`translate(-50%,-50%) rotateY(${a}deg) translateZ(${radius}px) scale(${scale})`;
+    img.style.zIndex=Math.floor((z+1)*100);
+    img.style.filter=`brightness(${brightness})`;
+    img.style.boxShadow=`0 0 ${shadow}px rgba(255,140,220,0.6), 0 18px 40px rgba(0,0,0,0.55)`;
+  });
+
+  // Cập nhật chữ cong
+  updateCurvedText(rot);
+
+  requestAnimationFrame(loop);
+})();
+</script>
+
+</body>
+</html>
